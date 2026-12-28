@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://abrahemyaseine-stack.github.io/Ibrava/sitemap.xml

@@ -1,0 +1,18 @@
+{
+  "name": "إبرافا EBRAVA",
+  "short_name": "إبرافا",
+  "description": "سبورة تفاعلية للرسم والكتابة والتعاون.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#09090B",
+  "theme_color": "#09090B",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
