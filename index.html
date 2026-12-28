@@ -493,7 +493,12 @@ function disconnect(){ if(sbChannel&&sb){ sb.removeChannel(sbChannel); } sbChann
 function send(m){ if(!sbChannel) return; m.i=ME.id; sbChannel.send({type:'broadcast',event:'message',payload:m}).catch(e=>console.error(e)); }
 function onMsg(m){
  if(!m||m.i===ME.id||!B) return;
- if(m.k==='v'||m.k==='u') upsert(m.o);
+ if(m.k==='p'){
+  let o=objs.find(x=>x.id===m.id);
+  if(!o){ o={id:m.id,t:'p',c:m.c,w:m.w,pts:[]}; objs.push(o); }
+  if(o.t==='p'&&Array.isArray(m.pts)) o.pts.push(...m.pts);
+ }
+ else if(m.k==='v'||m.k==='u') upsert(m.o);
  else if(m.k==='d') objs=objs.filter(o=>o.id!==m.id);
  else if(m.k==='s'){ objs=m.o; if(m.n!==undefined){ B.n=m.n; $('#nm').value=m.n; } if(m.lk!==undefined){ B.lk=m.lk; applyLock(); } }
  else if(m.k==='m'){ if(m.n!==undefined){ B.n=m.n; if(document.activeElement!==$('#nm')) $('#nm').value=m.n; } if(m.lk!==undefined){ B.lk=m.lk; applyLock(); } }
@@ -626,7 +631,18 @@ addEventListener('keydown',e=>{
 const wpt=e=>[(e.clientX-cam.x)/cam.z,(e.clientY-cam.y)/cam.z];
 const two=()=>{ const [a,b]=[...ptrs.values()]; return Math.hypot(a.x-b.x,a.y-b.y)||1; };
 const mid=()=>{ const [a,b]=[...ptrs.values()]; return {x:(a.x+b.x)/2,y:(a.y+b.y)/2}; };
-function live(o){ const n=performance.now(); if(n-lvT>50){ lvT=n; send({k:'v',o}); } }
+function live(o){
+ const n=performance.now();
+ if(n-lvT<50) return;
+ lvT=n;
+ // Stream only newly-added pen points instead of retransmitting the entire growing stroke.
+ if(o.t==='p'){
+  const from=drag?.sent??0, pts=o.pts.slice(from);
+  if(!pts.length) return;
+  send({k:'p',id:o.id,c:o.c,w:o.w,pts});
+  if(drag) drag.sent=o.pts.length;
+ } else send({k:'v',o});
+}
 function eraseAt(x,y){
  const r=12/cam.z,g=objs.filter(o=>hit(o,x,y,r));
  if(!g.length) return;
@@ -661,7 +677,7 @@ cv.onpointerdown=e=>{
  if(tool==='ers'){ drag={t:'er',ed:false}; eraseAt(wx,wy); return; }
  pushUndo();
  const o=tool==='pen'?{id:uid(),t:'p',c:color,w:size,pts:[[wx,wy]]}:{id:uid(),t:TT[tool],c:color,w:size,x1:wx,y1:wy,x2:wx,y2:wy};
- objs.push(o); drag={t:'dr',o}; dirty=true;
+ objs.push(o); drag={t:'dr',o,sent:0}; dirty=true;
 };
 cv.onpointermove=e=>{
  if(ptrs.has(e.pointerId)) ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
