@@ -480,12 +480,10 @@ function renderList(){
 }
 function connect(id,token){
  if(!sb) return;
- sbChannel=sb.channel('ebrava-board-'+token,{config:{broadcast:{self:false},presence:{key:ME.id}}});
+ sbChannel=sb.channel('ebrava-board-'+token,{config:{broadcast:{self:false}}});
  sbChannel.on('broadcast',{event:'message'},({payload})=>onMsg(payload));
- sbChannel.on('presence',{event:'sync'},()=>{ online=Object.keys(sbChannel.presenceState()).length||1; });
  sbChannel.subscribe(async status=>{
   if(status==='SUBSCRIBED'){
-   await sbChannel.track({user:ME.id,joined_at:new Date().toISOString()});
    send({k:'h'});
   }
   if(status==='CHANNEL_ERROR'||status==='TIMED_OUT') toast('انقطع الاتصال المباشر. جارٍ إعادة المحاولة…');
