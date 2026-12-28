@@ -308,7 +308,6 @@ footer b{color:var(--tx);font:900 16px Inter,sans-serif;letter-spacing:.08em}
 <header class="bar">
  <button class="logobtn" data-go="#/" data-t="hm" aria-label="Home"><img class="logo xs" alt="EBRAVA"></button>
  <input id="nm" data-ph="un" autocomplete="off" aria-label="Board name">
- <span class="pill"><i></i><b id="pc">1</b><span data-i="ol"></span></span>
   <button class="ib" id="lk" data-t="lk" aria-label="View only"><svg class="ic"><use href="#i-lock"/></svg></button>
  <button class="ib" id="shr" data-t="cp" aria-label="Share"><svg class="ic"><use href="#i-shr"/></svg></button>
  <button class="ib" id="ui" data-t="uih" aria-label="Hide tools"><svg class="ic"><use href="#i-eye"/></svg></button>
@@ -392,7 +391,7 @@ const SB_KEY='sb_publishable_P8wgRiX02FHm2H6Uv_3kdQ_dOKZqJgZ';
 let sb=null, sbChannel=null;
 const PAL=['#E10A1A','#2563EB','#16A34A','#F59E0B','#9333EA','#0891B2','#DB2777'];
 const INK=['#E10A1A','#F97316','#FACC15','#22C55E','#0EA5E9','#7C3AED','#111111','#8E8E93'];
-const ME={id:Math.random().toString(36).slice(2,8),c:PAL[Math.random()*PAL.length|0]};
+const ME={id:Math.random().toString(36).slice(2,8)};
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'})[c]);
 const TT={lin:'l',arr:'a',rec:'r',ell:'e'};
@@ -404,7 +403,7 @@ const ST=[['أنشئ سبورة جديدة','Create a new board'],['انسخ ر�
 const cv=$('#cv'),ctx=cv.getContext('2d'),tx=$('#txt');
 const uS=[],rS=[],imgs=new Map(),ptrs=new Map();
 let lang=localStorage.getItem('eb_lg')||'ar',theme=localStorage.getItem('eb_th')||'dark';
-let B=null,objs=[],tool='sel',color=INK[0],size=6,sel=null,cam={x:0,y:0,z:1},dirty=true,drag=null,lastP=null,pmT=0,lvT=0,hb,online=1,peers={},cur={},sv_t,tt,tp=null,W=0,H=0,D=1;
+let B=null,objs=[],tool='sel',color=INK[0],size=6,sel=null,cam={x:0,y:0,z:1},dirty=true,drag=null,lvT=0,sv_t,tt,tp=null,W=0,H=0,D=1;
 
 function routeNew(){
  const m=location.hash.match(/^#b-([\w-]+)\.([a-f0-9]{64})$/i);
@@ -483,32 +482,27 @@ function connect(id,token){
  if(!sb) return;
  sbChannel=sb.channel('ebrava-board-'+token,{config:{broadcast:{self:false},presence:{key:ME.id}}});
  sbChannel.on('broadcast',{event:'message'},({payload})=>onMsg(payload));
- sbChannel.on('presence',{event:'sync'},()=>{ online=Object.keys(sbChannel.presenceState()).length||1; updPc(); });
+ sbChannel.on('presence',{event:'sync'},()=>{ online=Object.keys(sbChannel.presenceState()).length||1; });
  sbChannel.subscribe(async status=>{
   if(status==='SUBSCRIBED'){
    await sbChannel.track({user:ME.id,joined_at:new Date().toISOString()});
-   send({k:'h'}); updPc();
+   send({k:'h'});
   }
   if(status==='CHANNEL_ERROR'||status==='TIMED_OUT') toast('انقطع الاتصال المباشر. جارٍ إعادة المحاولة…');
  });
 }
-function disconnect(){ clearInterval(hb); if(sbChannel&&sb){ sb.removeChannel(sbChannel); } sbChannel=null; sb=null; cur={}; peers={}; online=1; }
+function disconnect(){ if(sbChannel&&sb){ sb.removeChannel(sbChannel); } sbChannel=null; sb=null; }
 function send(m){ if(!sbChannel) return; m.i=ME.id; sbChannel.send({type:'broadcast',event:'message',payload:m}).catch(e=>console.error(e)); }
 function onMsg(m){
  if(!m||m.i===ME.id||!B) return;
- if(m.i) peers[m.i]=Date.now();
- if(m.k==='u') upsert(m.o);
+ if(m.k==='v'||m.k==='u') upsert(m.o);
  else if(m.k==='d') objs=objs.filter(o=>o.id!==m.id);
  else if(m.k==='s'){ objs=m.o; if(m.n!==undefined){ B.n=m.n; $('#nm').value=m.n; } if(m.lk!==undefined){ B.lk=m.lk; applyLock(); } }
  else if(m.k==='m'){ if(m.n!==undefined){ B.n=m.n; if(document.activeElement!==$('#nm')) $('#nm').value=m.n; } if(m.lk!==undefined){ B.lk=m.lk; applyLock(); } }
- else if(m.k==='p'){ if(m.x!=null) cur[m.i]={x:m.x,y:m.y,c:m.c,t:Date.now()}; }
  else if(m.k==='h'){ send({k:'s',o:objs,n:B.n,lk:B.lk}); }
- else if(m.k==='n'){ online=m.n; updPc(); }
- if(m.k!=='p'&&m.k!=='h'&&m.k!=='n') save();
  dirty=true;
 }
 function upsert(o){ const i=objs.findIndex(x=>x.id===o.id); if(i<0) objs.push(o); else objs[i]=o; }
-function updPc(){ $('#pc').textContent=online||1; }
 function applyLock(){
  if(!B) return;
  $('#lk').classList.toggle('on',!!B.lk);
@@ -570,10 +564,8 @@ function render(){
  const so=sel&&objs.find(q=>q.id===sel);
  if(so){ const [a,b,c,d]=bb(so),p=6/cam.z; ctx.save(); ctx.setLineDash([6/cam.z,4/cam.z]); ctx.strokeStyle='#E10A1A'; ctx.lineWidth=1.5/cam.z; ctx.strokeRect(a-p,b-p,c-a+2*p,d-b+2*p); ctx.restore(); }
  ctx.setTransform(D,0,0,D,0,0);
- const t=Date.now();
- for(const k in cur){ const p=cur[k]; if(t-p.t>6000) continue; const x=p.x*cam.z+cam.x,y=p.y*cam.z+cam.y; ctx.beginPath(); ctx.arc(x,y,7,0,7); ctx.fillStyle=p.c; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle='#fff'; ctx.stroke(); }
 }
-(function loop(){ if(B&&(dirty||Object.keys(cur).length)){ dirty=false; render(); } requestAnimationFrame(loop); })();
+(function loop(){ if(B&&dirty){ dirty=false; render(); } requestAnimationFrame(loop); })();
 
 function drawObj(c,o){
  c.strokeStyle=c.fillStyle=o.c; c.lineWidth=o.w; c.lineCap=c.lineJoin='round';
@@ -636,7 +628,7 @@ addEventListener('keydown',e=>{
 const wpt=e=>[(e.clientX-cam.x)/cam.z,(e.clientY-cam.y)/cam.z];
 const two=()=>{ const [a,b]=[...ptrs.values()]; return Math.hypot(a.x-b.x,a.y-b.y)||1; };
 const mid=()=>{ const [a,b]=[...ptrs.values()]; return {x:(a.x+b.x)/2,y:(a.y+b.y)/2}; };
-function live(o){ const n=performance.now(); if(n-lvT>50){ lvT=n; send({k:'u',o}); } }
+function live(o){ const n=performance.now(); if(n-lvT>50){ lvT=n; send({k:'v',o}); } }
 function eraseAt(x,y){
  const r=12/cam.z,g=objs.filter(o=>hit(o,x,y,r));
  if(!g.length) return;
@@ -676,8 +668,7 @@ cv.onpointerdown=e=>{
 cv.onpointermove=e=>{
  if(ptrs.has(e.pointerId)) ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(!B) return;
- const [wx,wy]=wpt(e); lastP={x:wx,y:wy};
- const n=performance.now(); if(n-pmT>40){ pmT=n; send({k:'p',x:wx,y:wy,c:ME.c}); }
+ const [wx,wy]=wpt(e);
  if(!drag) return;
  if(drag.t==='pz'&&ptrs.size>=2){
   const m=mid(),z=Math.min(4,Math.max(.2,drag.z*two()/drag.d)),ax=(drag.m.x-drag.cx)/drag.z,ay=(drag.m.y-drag.cy)/drag.z;
